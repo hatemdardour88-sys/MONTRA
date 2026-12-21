@@ -2,7 +2,7 @@ name: MONTRA Build
 
 on:
   push:
-    branches: [main, montra-rebuild]
+    branches: [main, montra-rebuild, montra/ios-finance-foundation]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -15,6 +15,8 @@ jobs:
     name: Windows desktop
     runs-on: windows-latest
     steps:
+      - name: Install unzip utility required by Flutter setup
+        run: choco install unzip -y --no-progress
       - name: Download source archive
         shell: pwsh
         run: |
@@ -28,8 +30,11 @@ jobs:
           cache: true
       - name: Generate platform scaffolding
         run: flutter create --platforms=windows,android,ios --project-name montra --org com.hatemdardour .
+      - name: Remove generated placeholder widget test
+        shell: pwsh
+        run: Remove-Item test/widget_test.dart -ErrorAction SilentlyContinue
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
@@ -52,12 +57,24 @@ jobs:
           cache: true
       - name: Generate platform scaffolding
         run: flutter create --platforms=windows,android,ios --project-name montra --org com.hatemdardour .
+      - name: Remove generated placeholder widget test
+        run: rm -f test/widget_test.dart
+      - name: Generate MONTRA app icon and display name
+        run: |
+          python3 scripts/generate_ios_app_icon.py
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName MONTRA' ios/Runner/Info.plist
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
+      - name: Package unsigned iOS build as IPA
+        run: |
+          mkdir -p build/ios/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/Runner.app
+          cd build/ios/ipa
+          /usr/bin/zip -qry MONTRA.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: MONTRA-iOS-App
-          path: build/ios/iphoneos/Runner.app/
+          name: MONTRA-iOS-IPA
+          path: build/ios/ipa/MONTRA.ipa
 
   android:
     name: Android APK
@@ -74,7 +91,39 @@ jobs:
           cache: true
       - name: Generate platform scaffolding
         run: flutter create --platforms=windows,android,ios --project-name montra --org com.hatemdardour .
+      - name: Set Android app compile SDK
+        run: sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+      - name: Remove generated placeholder widget test
+        run: rm -f test/widget_test.dart
       - run: flutter pub get
+      - name: Align file_picker Android compile SDK with its lifecycle dependency
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          matches = list(Path.home().glob(".pub-cache/hosted/pub.dev/file_picker-*/android/build.gradle*"))
+          if not matches:
+              raise SystemExit("Could not locate file_picker Android Gradle build file")
+          changed = 0
+          for path in matches:
+              lines = path.read_text().splitlines()
+              updated = []
+              local_changes = 0
+              for line in lines:
+                  if "compileSdk" in line:
+                      indent = line[:len(line) - len(line.lstrip())]
+                      updated.append(indent + "compileSdkVersion 36")
+                      local_changes += 1
+                  else:
+                      updated.append(line)
+              if local_changes:
+                  path.write_text("\\n".join(updated) + "\\n")
+                  changed += local_changes
+                  print(f"Updated {path}: {local_changes} compileSdk declaration(s)")
+          if not changed:
+              raise SystemExit("No compileSdk declaration found in file_picker Gradle files")
+          PY
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:

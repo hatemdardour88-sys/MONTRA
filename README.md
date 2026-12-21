@@ -2,40 +2,46 @@
 
 **Your money. Your perspective.**
 
-MONTRA is a personal finance companion designed around clarity, calm design, and local-first privacy. This repository is the new Flutter application, replacing the former Windows browser prototype.
+MONTRA is an iOS-first personal finance app built with Flutter and designed around local-first privacy.
 
 ## Product direction
 
-- iOS-first experience, with Android and Windows targets from the same Flutter codebase.
-- Overview of available balance, income, expenses, and recent activity.
-- Transaction history with manual income and expense entry.
-- Budget and spending-category overview.
-- Wallet/account overview.
-- Dark and light appearance.
-- Configurable display currency (TND by default).
-- Local storage on the device. No account, bank connection, analytics, or cloud sync is assumed.
+- iPhone-first development, with Android and Windows targets planned from the same Flutter codebase.
+- Manually recorded income and expenses, assigned to individual accounts, with editable transaction details.
+- Multiple cash, bank, card, savings and other accounts.
+- Account-to-account transfers that do not inflate income or spending totals.
+- Custom monthly category budgets with live spending progress.
+- Searchable activity history with All, Income and Expenses filters.\n- Weekly spending chart calculated from actual transactions.
+- Recurring income and expenses with automatic catch-up when the app opens.
+- JSON backup export and restore.
+- Dark and light appearance, with TND as the default display currency. Changing this setting changes the displayed currency label only; no foreign-exchange conversion is performed.
+- No account registration, bank connection, analytics service or cloud synchronization.
 
-## Current status
+## Current implementation status
 
-The first foundation build is an interactive prototype. It uses clearly identified sample transactions on first launch so the interface is populated; users can add and remove entries. Data is stored locally on the device. It is not connected to banks and does not provide financial advice.
+The current development branch adds the local finance data model, account balances, transfers, custom budgets, recurring schedules and versioned JSON backup/restore. The interface includes account, budget and recurring screens.
+
+This is active development, not a release build. The next verification step is to run Flutter analysis, unit tests and the iOS build in GitHub Actions. No iOS signing or App Store distribution is configured yet.
+
+## Data and privacy
+
+MONTRA stores records locally in the app's private preferences store and does not send transaction data to a server. MONTRA does not add a separate encryption layer to local records. JSON backup files contain readable financial information and are **not encrypted**; store them somewhere private and protect the device with a passcode. Restoring a backup replaces the current local dataset.
+
+The app does not connect to banks, fetch balances automatically or provide financial advice. All records are entered or reviewed by the user.
 
 ## Development
 
 Install the current stable Flutter SDK, then run:
 
-\`\`\`sh
+```sh
 flutter create --platforms=ios,android,windows --project-name montra --org com.hatemdardour .
 flutter pub get
 flutter analyze
 flutter test
 flutter run
-\`\`\`
+```
 
 The iOS build requires macOS and Xcode. Windows builds require the Windows desktop toolchain and Visual Studio C++ workload.
-
-## Privacy
-
-Transaction data is stored locally using the platform's application preferences. There is no network service in this prototype. Do not use sample data as real financial records.
 
 ## License
 
