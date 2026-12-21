@@ -59,12 +59,22 @@ jobs:
         run: flutter create --platforms=windows,android,ios --project-name montra --org com.hatemdardour .
       - name: Remove generated placeholder widget test
         run: rm -f test/widget_test.dart
+      - name: Generate MONTRA app icon and display name
+        run: |
+          python3 scripts/generate_ios_app_icon.py
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName MONTRA' ios/Runner/Info.plist
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
+      - name: Package unsigned iOS build as IPA
+        run: |
+          mkdir -p build/ios/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/Runner.app
+          cd build/ios/ipa
+          /usr/bin/zip -qry MONTRA.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: MONTRA-iOS-App
-          path: build/ios/iphoneos/Runner.app/
+          name: MONTRA-iOS-IPA
+          path: build/ios/ipa/MONTRA.ipa
 
   android:
     name: Android APK
